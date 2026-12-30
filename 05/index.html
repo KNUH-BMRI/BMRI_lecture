@@ -1,0 +1,41 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>검정력과 Olink 연구 설계 · BMRI</title><link rel="stylesheet" href="../style.css"><body class="deck"><main><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 01</small><h1>차이가 있다면 찾아낼 수 있을까</h1>
+        <div class="split"><div><p>검정력은 가정한 크기의 차이가 실제로 있을 때 귀무가설을 기각할 확률입니다. 표본을 모으기 전에 분석 목표를 정하면 필요한 참여자 수를 계산할 수 있습니다.</p><ul><li>α는 차이가 없는데도 차이가 있다고 판단할 확률의 허용 수준입니다.</li><li>β는 가정한 차이를 놓칠 확률입니다. 검정력은 1 − β입니다.</li></ul></div></div></article>
+        <aside>검정력 80%라면 같은 조건의 연구를 반복할 때 약 20%는 해당 차이를 놓칩니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 02</small><h1>Olink의 NPX와 효과 크기</h1>
+        <div class="split"><div><p>NPX는 로그 밑이 2인 상대적 단백질 발현 지표입니다. 같은 분석 항목에서 대조군 평균 5.0, 처리군 평균 5.4를 가정합니다.</p><ul><li>관심 차이 Δ는 0.4 NPX입니다. 두 집단의 공통 표준편차를 0.8로 가정합니다.</li><li>표준화 효과 크기 d는 평균 차이를 공통 표준편차로 나눈 값입니다.</li></ul></div><pre>delta &lt;- 5.4 - 5.0
+delta / 0.8</pre></div></article>
+        <aside>d = 0.5입니다. 파일럿 자료의 표준편차와 연구에서 놓치고 싶지 않은 최소 차이를 구분해 정하세요.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 03</small><h1>독립된 두 집단의 표본 수</h1>
+        <div class="split"><div><p>서로 다른 참여자를 두 집단에 같은 수로 배정합니다. 하나의 단백질에 대해 양측 등분산 t검정, α = 0.05, 검정력 80%를 가정합니다.</p><ul><li>power.t.test는 나머지 조건을 입력하면 비워 둔 값을 계산합니다.</li><li>출력의 n은 집단당 인원입니다. ceiling은 소수점을 올림합니다.</li></ul></div><pre>x &lt;- power.t.test(delta=.4, sd=.8,
+  sig.level=.05, power=.8,
+  type=&quot;two.sample&quot;, alternative=&quot;two.sided&quot;)
+ceiling(x$n)</pre></div></article>
+        <aside>집단당 64명, 총 128명입니다. 교육용 가정으로 계산한 값이며 실제 연구의 권장 인원은 아닙니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 04</small><h1>같은 사람의 전후 측정</h1>
+        <div class="split"><div><p>전후 측정에서는 사람마다 변화량을 먼저 계산합니다. 표본 수 계산에 필요한 표준편차도 개인별 변화량의 표준편차입니다.</p><ul><li>변화량 평균 0.4, 변화량 표준편차 0.8을 가정합니다.</li><li>type을 paired로 설정하면 n은 온전한 전후 쌍의 수입니다.</li></ul></div><pre>x &lt;- power.t.test(delta=.4, sd=.8,
+  power=.8, type=&quot;paired&quot;)
+ceiling(x$n)</pre></div></article>
+        <aside>34명이 각각 두 번 측정되면 34쌍입니다. 기술 반복으로 같은 사람을 여러 명처럼 세면 안 됩니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 05</small><h1>세 집단을 비교하는 연구</h1>
+        <div class="split"><div><p>서로 독립인 세 집단의 평균을 5.0, 5.2, 5.4로 예상합니다. 균형 일원분산분석으로 전체 평균 차이를 검정합니다.</p><ul><li>between.var에는 예상 집단 평균들의 표본분산을 넣습니다.</li><li>within.var에는 각 집단 안에서 공통으로 가정한 분산을 넣습니다.</li></ul></div><pre>mu &lt;- c(5, 5.2, 5.4)
+x &lt;- power.anova.test(groups=3,
+  between.var=var(mu), within.var=.8^2,
+  power=.8)
+ceiling(x$n)</pre></div></article>
+        <aside>집단당 79명입니다. 특정 두 집단의 사후비교에도 같은 검정력이 보장되지는 않습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 06</small><h1>단백질 100개에 대한 계획</h1>
+        <div class="split"><div><p>독립 두 집단 예에서 100개 항목에 본페로니 보정을 적용합니다. 각 항목의 검정 기준이 엄격해져 같은 효과를 찾는 데 더 많은 사람이 필요합니다.</p><ul><li>각 항목의 α를 0.05 ÷ 100으로 정한 뒤 다시 계산합니다.</li><li>BH를 사용할 때는 이 고정 기준을 그대로 적용할 수 없습니다. 효과 분포와 상관을 반영한 모의실험을 고려합니다.</li></ul></div><pre>x &lt;- power.t.test(delta=.4, sd=.8,
+  sig.level=.05/100, power=.8)
+ceiling(x$n)</pre></div></article>
+        <aside>집단당 153명이 필요합니다. 이때 80%는 가정한 효과가 있는 개별 항목의 검정력입니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 07</small><h1>실습 · 40명씩만 모집할 수 있다면</h1>
+        <div class="split"><div><p>하나의 단백질을 독립 두 집단에서 비교합니다. 이번에는 n을 고정하고 power를 비워 둡니다.</p><ul><li>출력값에 100을 곱해 검정력을 백분율로 읽어 보세요.</li><li>관심 차이를 0.4에서 0.6으로 바꾸면 검정력은 어떻게 변할까요?</li></ul></div><pre>power.t.test(n=40, sd=.8,
+  delta=c(.4,.6), power=NULL)$power</pre></div></article>
+        <aside>약 59.8%에서 더 높아집니다. 검정력을 높이기 위해 연구의 관심 차이를 임의로 바꿔서는 안 됩니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 08</small><h1>계산 결과를 모집 계획으로 옮기기</h1>
+        <div class="split"><div><p>Olink 연구 계획표에 주요 단백질, 비교 방향, 표준편차의 출처, 검정 방법, 보정 범위와 탈락률을 기록합니다.</p><ul><li>분석 가능한 사람이 집단당 64명 필요하고 10%의 탈락을 예상하면 64를 0.9로 나눕니다.</li><li>여러 시점이나 기관을 포함한다면 실제 분석 모형과 배정 방식을 반영한 모의실험이 필요합니다.</li></ul></div><pre>ceiling(64 / (1 - .10))</pre></div></article>
+        <aside>집단당 72명을 모집하는 계획입니다. 이 강의의 수치는 R로 계산한 예시이며 Olink 웹 계산기의 출력과 구분합니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>05　 검정력과 Olink 연구 설계</span></header>
+        <article><small>CHAPTER 05　 /　 09</small><h1>복습과 실습 자료</h1>
+        <div class="split"><div><p>효과 크기와 변동성을 바꿔 필요한 시료 수를 계산합니다.</p><ul><li><a href="https://cran.r-project.org/web/packages/OlinkAnalyze/refman/OlinkAnalyze.html">OlinkAnalyze · NPX와 예제 자료</a></li><li><a href="https://7074596.fs1.hubspotusercontent-na1.net/hubfs/7074596/000-documents/11-ebook/1482-Olink-ebook-Setting%20New%20Quality%20Standards%20for%20Multiplex%20Immunoassays-midplex-ebook-9-4-2024.pdf#page=12">Olink · 연구 설계와 검정력</a></li><li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/power.t.test.html">R · t검정의 검정력</a></li><li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/power.anova.test.html">R · 분산분석의 검정력</a></li><li><a href="../06/index.html">다음 강의 → 결측값과 대치법</a></li></ul></div></div></article>
+        <aside>앞의 실습을 다시 실행하고, 결과를 처음 보는 동료에게 자신의 말로 설명해 보세요.</aside></section><nav><button id="prev" aria-label="이전 슬라이드">←</button><output></output><button id="next" aria-label="다음 슬라이드">→</button></nav><script src="../deck.js"></script></main></body></html>

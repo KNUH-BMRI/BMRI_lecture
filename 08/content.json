@@ -1,0 +1,64 @@
+[
+  {
+    "title":"강도와 개수를 구별하기",
+    "body":"질량분석에서 얻은 신호의 세기와 RNA 시퀀싱에서 읽힌 조각 수는 측정 방식이 다릅니다. 파일의 숫자가 생긴 과정에 맞춰 모형을 선택합니다.",
+    "points":["정규화된 log₂ 단백질 강도처럼 연속적인 값에는 limma 선형모형을 고려합니다.","RNA-seq 원시 카운트에는 edgeR의 음이항 모형을 사용할 수 있습니다.","이미 log₂ 단위인 값에는 로그를 다시 취하지 않습니다."],
+    "note":"연습  ·  단백질 강도를 정수로 반올림해도 RNA 시퀀싱 카운트가 되지 않습니다."
+  },
+  {
+    "title":"변화를 심어 둔 실습 자료 만들기",
+    "body":"단백질 100개의 log₂ 강도를 독립 표본 8개에서 측정한 상황을 만듭니다. 첫 세 단백질에만 처리 효과 +2를 넣어 모형이 찾아내는지 확인합니다.",
+    "points":["첫 네 열은 대조군(C), 뒤 네 열은 처리군(T)입니다.","set.seed는 같은 난수를 다시 생성할 수 있게 합니다."],
+    "code":"set.seed(42)\nx <- matrix(rnorm(800, 10, 0.3), 100, 8)\nrownames(x) <- paste0('P', 1:100)\nx[1:3, 5:8] <- x[1:3, 5:8] + 2\nround(x[1:4, ], 1)",
+    "note":"이 예제는 정규화가 끝나고 결측값이 없는 상황입니다. 실제 자료에서는 표본별 분포와 결측 패턴부터 확인합니다."
+  },
+  {
+    "title":"조건을 숫자로 바꾸는 설계행렬",
+    "body":"단백질 하나의 측정값을 y = β₀ + β₁ × T + 오차로 표현합니다. T가 0이면 대조군, 1이면 처리군입니다.",
+    "points":["β₀는 대조군 평균이고 β₀ + β₁은 처리군 평균입니다.","따라서 β₁은 처리군에서 대조군을 뺀 log₂ 변화량입니다."],
+    "code":"group <- factor(rep(c('C','T'), each=4),\n                levels=c('C','T'))\ndesign <- model.matrix(~ group)\ndesign[c(1, 5), ]",
+    "note":"설계행렬의 1행은 [1, 0], 5행은 [1, 1]입니다. 행 순서는 강도 표의 열 순서와 같아야 합니다."
+  },
+  {
+    "title":"limma로 차이를 추정하기",
+    "body":"lmFit은 각 단백질에 대해 관측값과 예측값 차이의 제곱합이 가장 작아지는 계수를 찾습니다. 두 군만 비교하는 이 예제에서는 직접 계산한 평균 차이와 일치합니다.",
+    "points":["library는 설치된 limma 패키지를 불러옵니다.","계수 이름 groupT는 기준군 C와 비교한 T의 효과를 나타냅니다."],
+    "code":"library(limma)\nfit <- lmFit(x, design)\nfit$coefficients['P1', 'groupT']\nmean(x['P1', 5:8]) - mean(x['P1', 1:4])",
+    "note":"두 계산은 모두 약 2.138입니다. 실제로 심은 값 +2와의 작은 차이는 표본의 무작위 변동 때문입니다."
+  },
+  {
+    "title":"여러 단백질에서 분산 정보 얻기",
+    "body":"표본이 적으면 어떤 단백질의 측정값이 우연히 매우 비슷해질 수 있습니다. limma의 경험적 베이즈 방법은 전체 단백질에서 얻은 정보로 각 행의 잔차분산 추정을 안정화합니다.",
+    "points":["잔차는 관측값에서 모형이 예측한 값을 뺀 차이입니다.","조정된 t 통계량은 추정한 변화량을 조정된 표준오차로 나눈 값입니다."],
+    "code":"mod <- eBayes(fit)\ncbind(before=fit$sigma^2,\n      after=mod$s2.post)[1:3, ]\nmod$coefficients['P1', 'groupT']",
+    "note":"확인  ·  분산 추정치는 달라질 수 있지만 P1의 변화량은 약 2.138로 유지됩니다."
+  },
+  {
+    "title":"결과표에서 후보 고르기",
+    "body":"topTable로 100개 단백질의 결과를 한 번에 꺼냅니다. 이 연습에서는 BH 보정값 0.05 미만과 절대 log₂ 변화량 1 이상을 모두 만족하면 후보로 정합니다.",
+    "points":["logFC는 변화 방향과 크기, adj.P.Val은 BH 보정값입니다.","변화량 기준은 후보를 거르는 용도입니다. 여기서 검정한 귀무가설은 차이가 0이라는 가설입니다."],
+    "code":"tab <- topTable(mod, coef='groupT', number=Inf,\n                adjust.method='BH')\nhit <- subset(tab, adj.P.Val < 0.05 & abs(logFC) >= 1)\nhit[, c('logFC','P.Value','adj.P.Val')]",
+    "note":"답  ·  P1, P3, P2가 선택됩니다. 세 단백질 모두 처리군에서 증가했고 심어 둔 변화와 일치합니다."
+  },
+  {
+    "title":"카운트의 변동은 어떻게 다를까?",
+    "body":"RNA-seq에서는 읽은 조각 수가 많아질수록 카운트의 변동도 커질 수 있습니다. edgeR의 음이항 모형은 평균 μ와 분산의 관계를 μ + φμ²로 표현합니다.",
+    "points":["φ는 평균만으로 설명되지 않는 추가 변동을 나타내는 산포 모수입니다.","샘플마다 읽힌 총량과 RNA 조성의 차이를 고려해 비교합니다."],
+    "code":"mu <- c(10, 100)\nphi <- 0.1\ncbind(mean=mu, variance=mu + phi * mu^2)",
+    "note":"평균 10의 분산은 20, 평균 100의 분산은 1,100입니다. 카운트의 크기에 따라 변동 폭도 달라집니다."
+  },
+  {
+    "title":"edgeR로 카운트 비교하기",
+    "body":"선택 실습입니다. edgeR이 설치된 환경에서 별도 가상 RNA 카운트를 생성합니다. 앞에서 만든 group과 design을 사용하되 측정값은 새로 만듭니다.",
+    "points":["DGEList는 유전자별 카운트와 그룹 정보를 묶습니다.","filterByExpr는 발현량이 너무 낮아 비교하기 어려운 행을 표시합니다."],
+    "code":"library(edgeR)\nset.seed(7)\ncts <- matrix(rnbinom(8000, mu=50, size=10), 1000, 8)\ncts[1:5, 5:8] <- cts[1:5, 5:8] * 4\ny <- DGEList(counts=cts, group=group)\nkeep <- filterByExpr(y, design=design)",
+    "note":"첫 다섯 행의 처리군 카운트를 4배로 만든 연습 자료입니다. 실제 검출 결과는 표본 변동에 영향을 받습니다."
+  },
+  {
+    "title":"같은 비교 질문, 다른 입력값",
+    "body":"낮은 발현 행을 제외한 뒤 표본별 정규화 계수와 산포를 추정합니다. 준우도 F 검정으로 두 번째 계수인 처리 효과가 0인지 평가합니다.",
+    "points":["topTags에서 logFC의 부호와 FDR 열을 함께 확인합니다.","연습  ·  정규화된 log₂ 단백질 강도 표를 받았다면 어느 실습으로 돌아갈까요?"],
+    "code":"y <- y[keep, , keep.lib.sizes=FALSE]\ny <- calcNormFactors(y)\ny <- estimateDisp(y, design)\nmodel <- glmQLFit(y, design)\nresult <- glmQLFTest(model, coef=2)\ntopTags(result, n=5)",
+    "note":"답  ·  이 장의 limma 실습입니다. 그다음 단계에서는 후보와 분석 대상 전체의 ID를 이용해 기능을 탐색합니다."
+  }
+]

@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GO와 유전자 집합 분석 · BMRI</title><link rel="stylesheet" href="../style.css"><body class="deck"><main><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 01</small><h1>증가한 단백질의 공통점은?</h1>
+        <div class="split"><div><p>가상 실험에서 단백질 100개를 비교했고 20개가 증가 기준을 통과했습니다. 그중 5개가 면역 반응과 관련되어 있다면 많은 걸까요?</p><ul><li>선택 목록은 증가한 단백질 20개입니다.</li><li>배경 목록은 선택될 기회가 있었던 100개 전체입니다.</li><li>두 목록에서 면역 관련 단백질이 차지하는 비율을 비교합니다.</li></ul></div></div></article>
+        <aside>면역 단백질 위주로 만든 패널이라면 5개가 나와도 특별하지 않을 수 있습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 02</small><h1>GO로 세 가지 질문에 답하기</h1>
+        <div class="split"><div><p>Gene Ontology(GO)는 유전자 산물의 특징을 공통 용어로 기록하는 체계입니다. 단백질 하나에 여러 용어가 붙을 수 있습니다.</p><ul><li>분자 기능(MF) — 무엇을 하나요? 예를 들어 ATP에 결합합니다.</li><li>생물학적 과정(BP) — 어떤 과정에 참여하나요? 예를 들어 DNA를 복구합니다.</li><li>세포 구성 요소(CC) — 어디에서 작용하나요? 예를 들어 세포핵입니다.</li></ul></div></div></article>
+        <aside>같은 단백질이 여러 항목에 포함되므로 항목별 개수를 더하면 목록 크기를 넘을 수 있습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 03</small><h1>분석 전에 이름 맞추기</h1>
+        <div class="split"><div><p>단백질 측정 항목과 유전자 이름이 항상 일대일로 대응하지는 않습니다. 사람 단백질의 UniProt ID를 유전자 기호로 바꾸는 예를 살펴봅니다.</p><ul><li>P02768을 사람 유전자 기호 ALB로 변환하고 원본 ID를 보관합니다.</li><li>여러 측정 항목이 ALB로 모이면 목록 분석에서는 한 번만 셉니다.</li><li>선택 목록과 배경에 같은 변환 규칙을 적용하고 누락 수를 기록합니다.</li></ul></div><pre>bg &lt;- c(&quot;ALB&quot;, &quot;CRP&quot;, &quot;C3&quot;, &quot;C4A&quot;)
+hits &lt;- unique(c(&quot;C3&quot;, &quot;C3&quot;, &quot;CRP&quot;))
+setdiff(hits, bg)</pre></div></article>
+        <aside>character(0)은 선택한 모든 기호가 배경에 들어 있다는 뜻입니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 04</small><h1>기대값 2개와 관측값 5개</h1>
+        <div class="split"><div><p>100개 중 10개가 면역 관련이라면 무작위로 20개를 뽑을 때 평균 2개가 예상됩니다. 관측값 5개는 기대값의 2.5배입니다.</p><ul><li>과대표현 분석(ORA)은 이처럼 특정 기능이 예상보다 자주 나오는지 묻습니다.</li><li>phyper의 10과 90은 면역 관련 및 그 외 단백질 수입니다.</li><li>복원 없이 20개를 뽑아 5개 이상일 확률은 4개 이하일 확률의 여집합입니다.</li></ul></div><pre>expected &lt;- 20 * 10 / 100
+5 / expected
+phyper(4, 10, 90, 20, lower.tail = FALSE)</pre></div></article>
+        <aside>단일 항목의 p값은 약 0.0255입니다. 여러 항목을 검색했다면 보정한 결과도 확인합니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 05</small><h1>DAVID와 Enrichr로 확인하기</h1>
+        <div class="split"><div><p>두 도구에서 같은 공개 예시 목록을 사용해 봅니다. 목록에는 C3, C4A, C5를, 배경에는 이 세 기호와 ALB, CRP, TF, HP, APOA1을 넣습니다.</p><ul><li>DAVID에서 Functional Annotation을 열고 기호 유형과 사람을 선택해 목록과 배경을 등록합니다.</li><li>Enrichr에서 한 줄에 한 기호씩 붙여 넣고 background에 8개를 넣어 제출합니다.</li><li>두 결과에서 GO Biological Process를 찾아 인식된 기호 수와 겹치는 기호를 비교합니다.</li></ul></div></div></article>
+        <aside>작은 연습 목록입니다. 두 도구의 주석 버전과 검정 방식이 다르면 순위와 p값도 달라질 수 있습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 06</small><h1>순위 전체를 보는 GSEA</h1>
+        <div class="split"><div><p>작은 변화가 여러 단백질에 걸쳐 같은 방향으로 나타나면 기준을 통과한 목록만으로는 놓칠 수 있습니다. GSEAPreranked는 미리 정한 집합이 순위 한쪽 끝에 모이는지 봅니다.</p><ul><li>처리군에서 높을수록 양수가 되도록 검정통계량의 방향을 정합니다.</li><li>유효한 전체 결과에서 기호별 대표값을 정하고 기호와 점수 두 열을 준비합니다.</li><li>아래 예에서 A와 C가 같은 집합이라면 둘 다 순위 상단에 있습니다.</li></ul></div><pre>score &lt;- c(A = 3.2, B = -2, C = 2.7, D = 0.4)
+sort(score, decreasing = TRUE)</pre></div></article>
+        <aside>이 예시는 정렬만 보여 줍니다. p값만으로 정렬하면 증가와 감소 방향을 구별할 수 없습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 07</small><h1>농축 곡선 읽기</h1>
+        <div class="split"><div><p>순위 왼쪽부터 집합에 속하는 항목을 만나면 점수를 올리고 나머지에서 내립니다. 누적 점수가 0에서 가장 멀어진 지점이 농축 점수(ES)를 결정합니다.</p><ul><li>세로 눈금은 집합 구성원이 순위 어디에 있는지 표시합니다.</li><li>정규화한 점수(NES)가 양수면 상단, 음수면 하단에 집중된 결과입니다.</li><li>FDR q값과 점수에 큰 영향을 준 핵심 구성원(leading edge)을 함께 봅니다.</li></ul></div></div></article>
+        <aside>패널에서 실제로 측정한 집합 구성원이 적다면 해석을 제한하고 겹친 수를 보고합니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 08</small><h1>실습 · 배경을 바꾸면?</h1>
+        <div class="split"><div><p>같은 20개 중 5개가 면역 관련입니다. 이번에는 배경 100개 중 25개가 면역 관련이라면 몇 개를 기대할까요?</p><ul><li>기대값과 관측값의 비율을 구한 뒤 처음 결과인 2.5배와 비교하세요.</li><li>두 번째 패널에서 면역 기능이 과대표현됐다고 말할 수 있는지 설명하세요.</li></ul></div><pre>expected &lt;- 20 * 25 / 100
+5 / expected
+phyper(4, 25, 75, 20, lower.tail = FALSE)</pre></div></article>
+        <aside>정답은 기대값 5개, 관측값은 기대값의 1배, p값은 약 0.6025입니다. 과대표현을 뒷받침할 근거가 약합니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>09　 GO와 유전자 집합 분석</span></header>
+        <article><small>CHAPTER 09　 /　 09</small><h1>복습과 실습 자료</h1>
+        <div class="split"><div><p>DAVID와 Enrichr의 목록 분석을 순위 기반 GSEA와 비교합니다.</p><ul><li><a href="https://geneontology.org/docs/go-enrichment-analysis/">Gene Ontology · 배경 목록과 결과 해석</a></li><li><a href="https://davidbioinformatics.nih.gov/">DAVID · Functional Annotation</a></li><li><a href="https://maayanlab.cloud/Enrichr/">Enrichr · 목록과 배경 입력</a></li><li><a href="https://gsea-msigdb.github.io/gseapreranked-gpmodule/v7/">Broad Institute · GSEAPreranked</a></li><li><a href="../10/index.html">다음 강의 → 단백질 상호작용 네트워크</a></li></ul></div></div></article>
+        <aside>앞의 실습을 다시 실행하고, 결과를 처음 보는 동료에게 자신의 말로 설명해 보세요.</aside></section><nav><button id="prev" aria-label="이전 슬라이드">←</button><output></output><button id="next" aria-label="다음 슬라이드">→</button></nav><script src="../deck.js"></script></main></body></html>

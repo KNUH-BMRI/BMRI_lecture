@@ -1,0 +1,42 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>차등 발현 분석과 집단 비교 · BMRI</title><link rel="stylesheet" href="../style.css"><body class="deck"><main><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 01</small><h1>무엇의 양이 달라졌을까?</h1>
+        <div class="split"><div><p>같은 검체에서 RNA와 단백질을 측정해도 변화 방향이 다를 수 있습니다. 분석 결과에 이름을 붙이기 전에 측정한 대상을 확인합니다.</p><ul><li>DEG는 조건 사이에서 발현 차이를 보이는 유전자입니다.</li><li>단백질 양의 차이는 차등 풍부 단백질(DAP) 또는 DEP라고 부릅니다.</li><li>단백질에 유전자 이름을 붙여도 RNA 발현을 직접 측정한 것은 아닙니다.</li></ul></div></div></article>
+        <aside>오늘의 질문은 ‘처리군의 단백질 A가 대조군보다 얼마나 달라졌는가?’입니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 02</small><h1>독립적인 표본부터 세기</h1>
+        <div class="split"><div><p>대조군 세 명과 처리군 세 명의 검체를 각각 두 번씩 측정했습니다. 기기에서 나온 파일은 12개지만 연구에 참여한 사람은 6명입니다.</p><ul><li>사람 간 차이를 추정할 때 독립적인 표본은 군당 3명입니다.</li><li>같은 검체의 반복 측정은 품질을 확인한 뒤 요약하거나 모형에 반영합니다.</li><li>같은 사람의 전후 비교라면 개인별 짝을 보존합니다.</li></ul></div></div></article>
+        <aside>연습 문제  ·  한 사람의 검체를 10번 측정하면 독립적인 참여자는 여전히 1명입니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 03</small><h1>측정표와 표본표 맞추기</h1>
+        <div class="split"><div><p>가상 측정표의 행은 단백질, 열은 사람입니다. 각 열에 어떤 조건이 붙는지 표본 ID로 확인합니다. 아래부터 같은 R 세션에서 실행하세요.</p><ul><li>A와 B는 정규화된 log₂ 강도입니다.</li><li>C1~C3은 대조군, T1~T3은 처리군입니다.</li></ul></div><pre>id &lt;- c(&#x27;C1&#x27;,&#x27;C2&#x27;,&#x27;C3&#x27;,&#x27;T1&#x27;,&#x27;T2&#x27;,&#x27;T3&#x27;)
+x &lt;- rbind(A=c(7,8,9,9,10,11), B=c(5,6,7,7,6,5))
+colnames(x) &lt;- id
+meta &lt;- data.frame(id, group=rep(c(&#x27;C&#x27;,&#x27;T&#x27;), each=3))
+stopifnot(identical(colnames(x), meta$id))
+x</pre></div></article>
+        <aside>실제 파일은 ID 중복과 누락도 확인합니다. 열 순서가 다르면 ID로 다시 정렬하세요.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 04</small><h1>비교 방향이 부호를 정합니다</h1>
+        <div class="split"><div><p>처리군 평균에서 대조군 평균을 빼면 A는 10 − 8 = 2입니다. log₂ 척도에서 차이가 2이면 원래 척도의 기하평균 비는 2² = 4입니다.</p><ul><li>log₂FC가 0이면 두 군의 기하평균 비는 1입니다.</li><li>비교를 대조군 − 처리군으로 바꾸면 A는 −2, 비는 0.25입니다.</li></ul></div><pre>tr &lt;- meta$group == &#x27;T&#x27;
+fc &lt;- rowMeans(x[, tr]) - rowMeans(x[, !tr])
+cbind(log2FC=fc, ratio=2^fc)</pre></div></article>
+        <aside>확인  ·  단백질 B의 두 평균은 모두 6입니다. log₂FC는 0이고 비는 1입니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 05</small><h1>변화량에 불확실성 더하기</h1>
+        <div class="split"><div><p>변화량이 같아도 개인차가 크면 추정은 덜 정밀합니다. 독립적인 두 군에서 log₂ 강도가 대략 정규분포를 따른다고 가정하고 Welch t 검정을 해 봅니다.</p><ul><li>귀무가설은 두 모집단의 평균 log₂ 강도가 같다는 것입니다.</li><li>표본이 적어 분포와 이상치의 영향을 판단하기 어렵습니다.</li></ul></div><pre>a &lt;- t.test(x[&#x27;A&#x27;, tr], x[&#x27;A&#x27;, !tr])
+round(a$conf.int[1:2], 2)
+round(a$p.value, 3)</pre></div></article>
+        <aside>A의 95% 신뢰구간은 약 −0.27~4.27입니다. 관측한 4배 변화에도 구간에 0이 포함됩니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 06</small><h1>모든 단백질에 같은 기준 적용하기</h1>
+        <div class="split"><div><p>각 행에 같은 검정을 적용하고 검정한 두 단백질 전체에 대해 Benjamini–Hochberg(BH) 보정을 합니다. 유리한 결과만 골라 보정하면 기준이 달라집니다.</p><ul><li>apply의 1은 행을 하나씩 함수에 전달하라는 뜻입니다.</li><li>p는 개별 검정 결과, BH는 다중검정을 보정한 값입니다.</li></ul></div><pre>p &lt;- apply(x, 1, function(z) {
+  t.test(z[tr], z[!tr])$p.value
+})
+res &lt;- data.frame(log2FC=fc, p, BH=p.adjust(p,&#x27;BH&#x27;))
+round(res, 3)</pre></div></article>
+        <aside>A의 p는 약 0.070, BH 보정값은 약 0.141입니다. 두 단백질 모두 보정값 0.05 미만 기준을 충족하지 않습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 07</small><h1>실험 설계에 맞게 비교하기</h1>
+        <div class="split"><div><p>처리군은 모두 화요일에, 대조군은 모두 월요일에 측정했다면 날짜 효과와 처리 효과를 분리할 수 없습니다. 검정 전에 군과 측정일을 교차표로 확인하세요.</p><ul><li>날짜마다 두 군이 함께 있으면 날짜를 모형에 포함할 수 있는지 살핍니다.</li><li>전후 자료는 개인 ID를 모형에 넣거나 짝지은 검정을 고려합니다.</li></ul></div><pre>day &lt;- rep(c(&#x27;Mon&#x27;,&#x27;Tue&#x27;), each=3)
+table(meta$group, day)</pre></div></article>
+        <aside>연습 답  ·  빈 칸 두 개가 모두 0입니다. 이 설계에서는 날짜 변수를 추가해도 두 효과를 구별할 수 없습니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 08</small><h1>결과를 한 문장으로 쓰기</h1>
+        <div class="split"><div><p>‘A가 변하지 않았다’와 ‘차이를 확인하기에 근거가 부족했다’는 서로 다른 주장입니다. 표본 수와 변화 방향, 불확실성을 함께 보고하세요.</p><ul><li>예시  ·  독립 표본 각 3명에서 A의 처리군 − 대조군 차이는 log₂ 단위로 +2였다.</li><li>Welch 검정의 두 단백질 대상 BH 보정값은 약 0.141로 사전 기준 0.05를 넘었다.</li><li>후속 분석에는 선택한 후보와 검정한 전체 단백질 목록을 함께 남깁니다.</li></ul></div></div></article>
+        <aside>다음 장에서는 단백질이 수백 개일 때 여러 행의 정보를 이용해 분산을 추정합니다.</aside></section><section hidden><header><a href="../index.html">BMRI　/　전체 강의</a><span>07　 차등 발현 분석과 집단 비교</span></header>
+        <article><small>CHAPTER 07　 /　 09</small><h1>복습과 실습 자료</h1>
+        <div class="split"><div><p>비교 방향을 정하고 변화량과 보정 p값을 함께 해석합니다.</p><ul><li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html">R 공식 문서 · 두 표본과 짝지은 t 검정</a></li><li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html">R 공식 문서 · 다중검정 보정</a></li><li><a href="https://bioconductor.org/packages/release/bioc/manuals/DEqMS/man/DEqMS.pdf">Bioconductor · 정량 단백질체 분석 사례 DEqMS</a></li><li><a href="../08/index.html">다음 강의 → 강도와 카운트의 통계 모형</a></li></ul></div></div></article>
+        <aside>앞의 실습을 다시 실행하고, 결과를 처음 보는 동료에게 자신의 말로 설명해 보세요.</aside></section><nav><button id="prev" aria-label="이전 슬라이드">←</button><output></output><button id="next" aria-label="다음 슬라이드">→</button></nav><script src="../deck.js"></script></main></body></html>
